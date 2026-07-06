@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мои финансы</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="app-title">💰 Мои финансы</div>
+    <div class="header-balance">
+      <span class="header-balance-label">Баланс за всё время</span>
+      <span class="header-balance-value" id="header-balance">0</span>
+    </div>
+  </div>
+  <nav class="tabs" id="main-tabs">
+    <button class="tab active" data-view="dashboard">Обзор</button>
+    <button class="tab" data-view="operations">Операции</button>
+    <button class="tab" data-view="debts">Долги</button>
+    <button class="tab" data-view="categories">Категории</button>
+    <button class="tab" data-view="settings">Настройки</button>
+  </nav>
+</header>
+
+<main class="app-main">
+
+  <!-- ═══ Обзор ═══ -->
+  <section class="view active" id="view-dashboard">
+    <div class="month-nav">
+      <button class="btn-icon" id="month-prev" title="Предыдущий месяц">‹</button>
+      <span class="month-label" id="month-label"></span>
+      <button class="btn-icon" id="month-next" title="Следующий месяц">›</button>
+    </div>
+
+    <div class="stat-grid" id="stat-grid"></div>
+
+    <div class="card-row">
+      <div class="card">
+        <h3 class="card-title">Расходы по категориям</h3>
+        <div id="donut-chart" class="donut-wrap"></div>
+      </div>
+      <div class="card">
+        <h3 class="card-title">Доходы и расходы, 6 месяцев</h3>
+        <div id="bar-chart"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Последние операции</h3>
+      <div id="recent-list"></div>
+    </div>
+  </section>
+
+  <!-- ═══ Операции ═══ -->
+  <section class="view" id="view-operations">
+    <div class="filters" id="op-filters">
+      <select id="f-month" class="input"></select>
+      <select id="f-type" class="input">
+        <option value="">Все типы</option>
+        <option value="expense">Расходы</option>
+        <option value="income">Доходы</option>
+      </select>
+      <select id="f-category" class="input"><option value="">Все категории</option></select>
+      <select id="f-tag" class="input"><option value="">Все теги</option></select>
+      <input type="search" id="f-search" class="input" placeholder="Поиск по заметкам…">
+      <button class="btn btn-ghost" id="f-reset">Сбросить</button>
+    </div>
+    <div class="filter-summary" id="filter-summary"></div>
+    <div id="op-list"></div>
+  </section>
+
+  <!-- ═══ Долги ═══ -->
+  <section class="view" id="view-debts">
+    <div class="debts-summary" id="debts-summary"></div>
+    <div class="card-row">
+      <div class="card">
+        <h3 class="card-title">Я должен</h3>
+        <div id="debts-i-owe"></div>
+      </div>
+      <div class="card">
+        <h3 class="card-title">Мне должны</h3>
+        <div id="debts-owed-me"></div>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="btn-add-debt">+ Добавить долг</button>
+  </section>
+
+  <!-- ═══ Категории ═══ -->
+  <section class="view" id="view-categories">
+    <div class="seg-control" id="cat-type-seg">
+      <button class="seg active" data-cattype="expense">Расходы</button>
+      <button class="seg" data-cattype="income">Доходы</button>
+    </div>
+    <div id="cat-list" class="cat-list"></div>
+    <button class="btn btn-primary" id="btn-add-category">+ Новая категория</button>
+
+    <div class="card" style="margin-top:24px">
+      <h3 class="card-title">Теги</h3>
+      <p class="hint">Теги добавляются свободно при создании операции — например <em>#отпуск</em>, <em>#машина</em>, <em>#подарки</em>. Ниже все использованные теги; клик — фильтр операций по тегу.</p>
+      <div id="tag-cloud" class="tag-cloud"></div>
+    </div>
+  </section>
+
+  <!-- ═══ Настройки ═══ -->
+  <section class="view" id="view-settings">
+    <div class="card">
+      <h3 class="card-title">Валюта</h3>
+      <select id="set-currency" class="input" style="max-width:200px">
+        <option value="₽">₽ — рубль</option>
+        <option value="$">$ — доллар</option>
+        <option value="€">€ — евро</option>
+        <option value="₸">₸ — тенге</option>
+        <option value="₴">₴ — гривна</option>
+        <option value="Br">Br — бел. рубль</option>
+      </select>
+    </div>
+    <div class="card">
+      <h3 class="card-title">Данные</h3>
+      <p class="hint">Все данные хранятся только в вашем браузере (localStorage). Делайте резервные копии через экспорт.</p>
+      <div class="btn-row">
+        <button class="btn" id="btn-export-json">Экспорт JSON</button>
+        <button class="btn" id="btn-export-csv">Экспорт операций CSV</button>
+        <button class="btn" id="btn-import-json">Импорт JSON</button>
+        <input type="file" id="import-file" accept=".json" hidden>
+      </div>
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn btn-danger" id="btn-clear-data">Удалить все данные</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<button class="fab" id="fab-add" title="Добавить операцию">+</button>
+
+<!-- ═══ Модал: операция ═══ -->
+<div class="modal-backdrop" id="modal-tx">
+  <div class="modal">
+    <h3 class="modal-title" id="tx-modal-title">Новая операция</h3>
+    <form id="tx-form">
+      <div class="seg-control" id="tx-type-seg">
+        <button type="button" class="seg seg-expense active" data-txtype="expense">Расход</button>
+        <button type="button" class="seg seg-income" data-txtype="income">Доход</button>
+      </div>
+      <label class="field">
+        <span>Сумма</span>
+        <input type="number" id="tx-amount" class="input" step="0.01" min="0.01" required placeholder="0.00">
+      </label>
+      <label class="field">
+        <span>Дата</span>
+        <input type="date" id="tx-date" class="input" required>
+      </label>
+      <label class="field">
+        <span>Категория</span>
+        <select id="tx-category" class="input" required></select>
+      </label>
+      <label class="field">
+        <span>Теги (через запятую)</span>
+        <input type="text" id="tx-tags" class="input" placeholder="отпуск, машина" list="tags-datalist">
+        <datalist id="tags-datalist"></datalist>
+      </label>
+      <label class="field">
+        <span>Заметка</span>
+        <input type="text" id="tx-note" class="input" placeholder="Комментарий…">
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-danger" id="tx-delete" hidden>Удалить</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close>Отмена</button>
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══ Модал: долг ═══ -->
+<div class="modal-backdrop" id="modal-debt">
+  <div class="modal">
+    <h3 class="modal-title" id="debt-modal-title">Новый долг</h3>
+    <form id="debt-form">
+      <div class="seg-control" id="debt-dir-seg">
+        <button type="button" class="seg active" data-dir="i_owe">Я должен</button>
+        <button type="button" class="seg" data-dir="owed_me">Мне должны</button>
+      </div>
+      <label class="field">
+        <span>Кому / кто</span>
+        <input type="text" id="debt-person" class="input" required placeholder="Имя человека или организации">
+      </label>
+      <label class="field">
+        <span>Сумма</span>
+        <input type="number" id="debt-amount" class="input" step="0.01" min="0.01" required placeholder="0.00">
+      </label>
+      <label class="field">
+        <span>Дата возникновения</span>
+        <input type="date" id="debt-date" class="input" required>
+      </label>
+      <label class="field">
+        <span>Срок возврата (необязательно)</span>
+        <input type="date" id="debt-due" class="input">
+      </label>
+      <label class="field">
+        <span>Заметка</span>
+        <input type="text" id="debt-note" class="input" placeholder="Комментарий…">
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-danger" id="debt-delete" hidden>Удалить</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close>Отмена</button>
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══ Модал: платёж по долгу ═══ -->
+<div class="modal-backdrop" id="modal-payment">
+  <div class="modal">
+    <h3 class="modal-title">Платёж по долгу</h3>
+    <p class="hint" id="payment-info"></p>
+    <form id="payment-form">
+      <label class="field">
+        <span>Сумма платежа</span>
+        <input type="number" id="payment-amount" class="input" step="0.01" min="0.01" required>
+      </label>
+      <label class="field">
+        <span>Дата</span>
+        <input type="date" id="payment-date" class="input" required>
+      </label>
+      <div class="modal-actions">
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close>Отмена</button>
+        <button type="submit" class="btn btn-primary">Записать</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══ Модал: категория ═══ -->
+<div class="modal-backdrop" id="modal-cat">
+  <div class="modal">
+    <h3 class="modal-title" id="cat-modal-title">Новая категория</h3>
+    <form id="cat-form">
+      <label class="field">
+        <span>Название</span>
+        <input type="text" id="cat-name" class="input" required placeholder="Например: Продукты">
+      </label>
+      <label class="field">
+        <span>Иконка (эмодзи)</span>
+        <input type="text" id="cat-icon" class="input" maxlength="4" placeholder="🛒">
+      </label>
+      <div class="field">
+        <span>Цвет</span>
+        <div class="color-picker" id="cat-colors"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-danger" id="cat-delete" hidden>Удалить</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close>Отмена</button>
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="chart-tooltip" id="chart-tooltip" hidden></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
